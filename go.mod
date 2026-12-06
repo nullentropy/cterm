@@ -8,7 +8,7 @@ require (
 	github.com/charmbracelet/x/vt v0.1.0
 	github.com/creack/pty v1.1.24
 	github.com/gorilla/websocket v1.5.3
-	github.com/nullentropy/caution v0.39.2
+	github.com/nullentropy/caution v1.2.1
 	golang.org/x/image v0.45.0
 )
 
