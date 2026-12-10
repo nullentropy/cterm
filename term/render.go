@@ -1,6 +1,7 @@
 package term
 
 import (
+	"cmp"
 	"fmt"
 	"image/color"
 	"strings"
@@ -35,7 +36,11 @@ func (t *Term) render() {
 			area[r.Bg] += cellCount(r.Text)
 		}
 	}
-	if frame := mostCommon(area); frame != t.frame {
+	frame := t.appBg
+	if frame == "" {
+		frame = mostCommon(area)
+	}
+	if frame != t.frame {
 		t.frame = frame
 		t.grid.TermColors(t.fg, frame)
 		t.w.frameChanged(t)
@@ -153,7 +158,7 @@ func (t *Term) colors(s *uv.Style) (string, string) {
 		f = t.fg
 	}
 	if b == "" {
-		b = t.bg
+		b = cmp.Or(t.appBg, t.bg)
 	}
 	if s.Attrs&uv.AttrReverse != 0 {
 		f, b = b, f

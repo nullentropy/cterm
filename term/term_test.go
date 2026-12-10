@@ -314,3 +314,24 @@ sleep 30`}})
 		}
 	}
 }
+
+func TestFrameFollowsOSC11(t *testing.T) {
+	sc, term := open(t, Options{Argv: []string{"sh", "-c", `
+printf '\033]11;#101010\033\\'
+printf '\033[48;2;16;16;16m\033[1;1H%20s' ''
+printf '\033[48;2;68;68;68m'
+for i in 2 3 4 5 6 7 8 9; do printf '\033[%d;1H%20s' $i ''; done
+printf '\033[48;2;16;16;16m\033[10;1Hdone\033[K'
+sleep 30`}})
+	sc.send("grid-size", map[string]any{"cols": 20, "rows": 10})
+	sc.until("the region", func() bool { return sc.row(9) == "done" })
+	frame := make(chan string, 1)
+	term.s.Update(func() {
+		term.mu.Lock()
+		defer term.mu.Unlock()
+		frame <- term.frame
+	})
+	if got := <-frame; got != "#101010" {
+		t.Fatalf("frame = %s, want the OSC 11 background #101010", got)
+	}
+}

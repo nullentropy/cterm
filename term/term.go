@@ -50,6 +50,7 @@ type Term struct {
 	shown  map[int][]caution.TermRun
 	title  string
 	frame  string
+	appBg  string
 	offset int
 	lastSb int
 	top    int
@@ -149,6 +150,17 @@ func (t *Term) start(cols, rows int) error {
 		}
 		return true
 	})
+	emu.RegisterOscHandler(11, func(data []byte) bool {
+		_, arg, _ := strings.Cut(string(data), ";")
+		if c := ansi.XParseColor(arg); c != nil {
+			t.appBg = hex(c)
+		}
+		return false
+	})
+	emu.RegisterOscHandler(111, func([]byte) bool {
+		t.appBg = ""
+		return false
+	})
 	boundSequences(emu)
 
 	cmd := exec.Command(t.argv[0], t.argv[1:]...)
@@ -166,7 +178,7 @@ func (t *Term) start(cols, rows int) error {
 		return err
 	}
 	t.mu.Lock()
-	t.emu, t.ptmx, t.proc, t.appCursor = emu, ptmx, cmd.Process, false
+	t.emu, t.ptmx, t.proc, t.appCursor, t.appBg = emu, ptmx, cmd.Process, false, ""
 	clear(t.mouseModes)
 	t.mu.Unlock()
 
