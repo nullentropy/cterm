@@ -18,6 +18,7 @@ type WindowOptions struct {
 type Window struct {
 	s        *caution.Session
 	fg, bg   string
+	ink      string
 	size     float64
 	look     string
 	fonts    bool
@@ -27,10 +28,13 @@ type Window struct {
 	tabs   []*Term
 	active int
 
-	bar   *caution.Node
-	strip *caution.Node
-	layer *caution.Node
-	root  *caution.Node
+	bar     *caution.Node
+	strip   *caution.Node
+	heading *caution.Node
+	row     *caution.Node
+	centred []centred
+	layer   *caution.Node
+	root    *caution.Node
 }
 
 func NewWindow(s *caution.Session, o WindowOptions) *Window {
@@ -48,10 +52,16 @@ func NewWindow(s *caution.Session, o WindowOptions) *Window {
 	if w.fonts {
 		s.AddFont(family, o.Fonts...)
 	}
-	w.bar = caution.HStack().Gap(4).Anchor(caution.A{Left: caution.Px(84), CenterY: caution.Px(0)})
-	w.strip = caution.Panel().Bg(o.Bg).H(32).Dock("top").WindowDrag().Kids(w.bar)
+	w.heading = caution.Label("").FontSize(13).Weight(600)
+	w.strip = caution.Panel().Bg(o.Bg).H(32).Dock("top").WindowDrag().Kids(w.heading)
+	w.bar = caution.HStack().Pad(2).Anchor(fillAnchor)
+	w.row = caution.Panel().Bg(o.Bg).H(36).Dock("top").
+		Kids(caution.Panel().Radius(8).Bg("#0000002e").
+			Anchor(caution.A{Left: caution.Px(8), Right: caution.Px(8), Top: caution.Px(2), Bottom: caution.Px(6)}).
+			Kids(w.bar))
 	w.layer = caution.DockPanel().Kids(w.strip).Dock("fill")
 	w.root = caution.DockPanel().Kids(w.layer)
+	s.OnResize(func(float64, float64) { w.placeTitles() })
 	s.SetTheme(map[string]string{"bg": o.Bg})
 	w.SetLook(o.Look)
 	return w
@@ -128,7 +138,11 @@ func (w *Window) frameChanged(t *Term) {
 		return
 	}
 	w.strip.Bg(t.frame)
+	w.row.Bg(t.frame)
 	w.s.SetTheme(map[string]string{"bg": t.frame})
+	if w.tabInk() != w.ink {
+		w.drawTabs()
+	}
 }
 
 func (w *Window) titleChanged(t *Term) {
@@ -140,18 +154,104 @@ func (w *Window) titleChanged(t *Term) {
 
 func (w *Window) drawTabs() {
 	w.bar.Clear()
-	if len(w.tabs) > 1 {
-		for i, t := range w.tabs {
-			b := caution.Button(tabLabel(t.Title())).OnClick(func() { w.Select(i) })
-			if i == w.active {
-				b.Primary()
-			}
-			w.bar.Add(b)
-		}
+	w.ink = w.tabInk()
+	w.centred = nil
+	if t := w.Active(); t != nil {
+		w.heading.SetText(t.Title()).Color(w.ink + "d9")
+		w.centre(w.heading, t.Title(), 13, 84, 84, func(vw float64) float64 { return vw })
+	} else {
+		w.heading.SetText("")
 	}
+	if len(w.tabs) > 1 {
+		if w.row.Parent() == nil {
+			w.layer.Insert(1, w.row)
+		}
+		for i, t := range w.tabs {
+			if i > 0 {
+				w.bar.Add(w.separator(i-1 != w.active && i != w.active))
+			}
+			w.bar.Add(w.tab(i, t))
+		}
+	} else if w.row.Parent() != nil {
+		w.row.Remove()
+	}
+	w.placeTitles()
 	if w.onChange != nil {
 		w.onChange()
 	}
+}
+
+var fillAnchor = caution.A{Left: caution.Px(0), Right: caution.Px(0), Top: caution.Px(0), Bottom: caution.Px(0)}
+
+const sepW = 9
+
+type centred struct {
+	label       *caution.Node
+	textW       float64
+	left, right float64
+	width       func(vw float64) float64
+}
+
+func (w *Window) centre(label *caution.Node, text string, size, left, right float64, width func(vw float64) float64) {
+	tw, _ := w.s.MeasureText(text, size, caution.TextOpts{Weight: 600})
+	w.centred = append(w.centred, centred{label, tw, left, right, width})
+}
+
+func (w *Window) placeTitles() {
+	vw, _ := w.s.Viewport()
+	for _, c := range w.centred {
+		pw := c.width(vw)
+		if vw > 0 && c.textW <= pw-2*c.left {
+			c.label.Anchor(caution.A{Left: caution.Px((pw - c.textW) / 2), CenterY: caution.Px(0)})
+		} else {
+			c.label.Anchor(caution.A{Left: caution.Px(c.left), Right: caution.Px(c.right), CenterY: caution.Px(0)})
+		}
+	}
+}
+
+func (w *Window) tabWidth(vw float64) float64 {
+	n := float64(len(w.tabs))
+	return (vw - 2*8 - 2*2 - (n-1)*sepW) / n
+}
+
+func (w *Window) separator(visible bool) *caution.Node {
+	line := caution.Panel().W(1).H(14).Anchor(caution.A{CenterX: caution.Px(0), CenterY: caution.Px(0)})
+	if visible {
+		line.Bg(w.ink + "26")
+	}
+	return caution.Panel().H(24).Fixed(sepW).Kids(line)
+}
+
+func (w *Window) tab(i int, t *Term) *caution.Node {
+	hit := caution.Glass().Anchor(fillAnchor).OnClick(func() { w.Select(i) })
+	text := tabLabel(t.Title())
+	title := caution.Label(text).FontSize(12)
+	w.centre(title, text, 12, 28, 12, w.tabWidth)
+	x := caution.Label("×").FontSize(14).Color(w.ink + "80").
+		Anchor(caution.A{CenterX: caution.Px(0), CenterY: caution.Px(-1)})
+	closer := caution.Panel().W(16).H(16).Radius(4).Clips().
+		Anchor(caution.A{Left: caution.Px(6), CenterY: caution.Px(0)}).
+		Kids(x, caution.Glass().Anchor(fillAnchor).HoverFill(w.ink+"24").Tip("Close Tab").OnClick(func() { w.Close(t) }))
+	tab := caution.Panel().H(24).Radius(6).Clips().Fill(1)
+	if i == w.active {
+		tab.Bg(w.ink+"2e").Border(w.ink+"14", 1).Shadow(3, 0, 1, "#00000040")
+		title.Color(w.ink).Weight(600)
+	} else {
+		hit.HoverFill(w.ink + "0f")
+		title.Color(w.ink + "8c").Weight(600)
+		x.Color(w.ink + "59")
+	}
+	return tab.Kids(hit, title, closer)
+}
+
+func (w *Window) tabInk() string {
+	if t := w.Active(); t != nil {
+		r, g, b, _ := hexColor(t.frame).RGBA()
+		if 299*r+587*g+114*b > 1000*0x8000 {
+			return "#000000"
+		}
+	}
+	return w.fg
 }
 
 func tabLabel(s string) string {
