@@ -33,7 +33,7 @@ type Term struct {
 	env  []string
 	fg   string
 	bg   string
-	grid *caution.Node
+	grid *caution.TermGridNode
 
 	mu         sync.Mutex
 	emu        *vt.Emulator
@@ -60,8 +60,8 @@ type Term struct {
 func newTerm(w *Window, o Options) *Term {
 	t := &Term{s: w.s, w: w, argv: o.Argv, dir: o.Dir, env: o.Env, fg: w.fg, bg: w.bg,
 		mouseModes: map[ansi.Mode]bool{}, shown: map[int][]caution.TermRun{}, frame: w.bg}
-	t.grid = caution.TermGrid().FontSize(w.size).TermColors(w.fg, w.bg).
-		SetProp("pad", 6.0).
+	t.grid = caution.TermGrid().FontSize(w.size).Fg(w.fg).Bg(w.bg).
+		Pad(6).
 		OnGridSize(t.resize).OnTermInput(t.input).OnTermMouse(t.mouse).
 		Dock("fill")
 	if w.fonts {
@@ -107,7 +107,7 @@ func (t *Term) resize(cols, rows int) {
 
 func (t *Term) launch() {
 	if err := t.start(t.cols, t.rows); err != nil {
-		t.grid.SetTermLines(map[int][]caution.TermRun{0: {{Text: "could not start " + t.argv[0] + ": " + err.Error()}}})
+		t.grid.SetLines(map[int][]caution.TermRun{0: {{Text: "could not start " + t.argv[0] + ": " + err.Error()}}})
 	}
 }
 

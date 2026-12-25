@@ -42,7 +42,7 @@ func (t *Term) render() {
 	}
 	if frame != t.frame {
 		t.frame = frame
-		t.grid.TermColors(t.fg, frame)
+		t.grid.Fg(t.fg).Bg(frame)
 		t.w.frameChanged(t)
 		clear(t.shown)
 	}
@@ -79,7 +79,7 @@ func (t *Term) render() {
 		cur.Fg = hex(cc)
 	}
 	t.mu.Unlock()
-	t.grid.SetTermLines(changed)
+	t.grid.SetLines(changed)
 	t.grid.SetTermCursor(cur)
 }
 

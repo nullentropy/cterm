@@ -1,6 +1,6 @@
 module github.com/nullentropy/cterm
 
-go 1.26.0
+go 1.27
 
 require (
 	github.com/charmbracelet/ultraviolet v0.0.0-20261125122737-8ed499892fb4
@@ -8,7 +8,7 @@ require (
 	github.com/charmbracelet/x/vt v0.1.0
 	github.com/creack/pty v1.1.24
 	github.com/gorilla/websocket v1.5.3
-	github.com/nullentropy/caution v1.8.1
+	github.com/nullentropy/caution v1.10.0
 	golang.org/x/image v0.45.0
 )
 

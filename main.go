@@ -41,7 +41,7 @@ func main() {
 	}
 	fonts := term.LoadFonts(*fontGlob)
 
-	mount := func(s *caution.Session) *caution.Node {
+	mount := func(s *caution.Session) caution.Node {
 		var w *term.Window
 		var menu func()
 		w = term.NewWindow(s, term.WindowOptions{
@@ -69,18 +69,18 @@ func main() {
 		menu = func() {
 			s.SetMenu(
 				caution.Menu{Title: "Shell", Items: []caution.MenuItem{
-					{Title: "New Window", Key: "cmd+n", OnPick: newWindow},
-					{Title: "New Tab", Key: "cmd+t", OnPick: open},
-					{Title: "Close Tab", Key: "cmd+w", OnPick: active(w.Close)},
+					{Title: "New Window", Shortcut: "cmd+n", OnPick: newWindow},
+					{Title: "New Tab", Shortcut: "cmd+t", OnPick: open},
+					{Title: "Close Tab", Shortcut: "cmd+w", OnPick: active(w.Close)},
 					{Sep: true},
-					{Title: "Next Tab", Key: "cmd+shift+]", OnPick: func() { w.Step(1) }},
-					{Title: "Previous Tab", Key: "cmd+shift+[", OnPick: func() { w.Step(-1) }},
+					{Title: "Next Tab", Shortcut: "cmd+shift+]", OnPick: func() { w.Step(1) }},
+					{Title: "Previous Tab", Shortcut: "cmd+shift+[", OnPick: func() { w.Step(-1) }},
 				}},
 				caution.Menu{Title: "Edit", Items: []caution.MenuItem{
-					{Title: "Copy", Key: "cmd+c", OnPick: active(func(t *term.Term) { t.CopySelection() })},
-					{Title: "Paste", Key: "cmd+v", OnPick: active((*term.Term).PasteClipboard)},
+					{Title: "Copy", Shortcut: "cmd+c", OnPick: active(func(t *term.Term) { t.CopySelection() })},
+					{Title: "Paste", Shortcut: "cmd+v", OnPick: active((*term.Term).PasteClipboard)},
 					{Sep: true},
-					{Title: "Clear Scrollback", Key: "cmd+k", OnPick: active((*term.Term).ClearScrollback)},
+					{Title: "Clear Scrollback", Shortcut: "cmd+k", OnPick: active((*term.Term).ClearScrollback)},
 				}},
 				term.ViewMenu(w, func() { cfg.FontSize, cfg.Look = w.FontSize(), w.Look(); save(); menu() }),
 			)

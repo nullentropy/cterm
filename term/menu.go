@@ -30,13 +30,13 @@ func ViewMenu(t *Window, changed func()) caution.Menu {
 		}
 	}
 	return caution.Menu{Title: "View", Items: []caution.MenuItem{
-		{Title: "Bigger", Key: "cmd+=", OnPick: func() { t.SetFontSize(t.FontSize() + 1); done() }},
-		{Title: "Smaller", Key: "cmd+-", OnPick: func() { t.SetFontSize(t.FontSize() - 1); done() }},
-		{Title: "Actual Size", Key: "cmd+0", OnPick: func() { t.SetFontSize(DefaultFontSize); done() }},
+		{Title: "Bigger", Shortcut: "cmd+=", OnPick: func() { t.SetFontSize(t.FontSize() + 1); done() }},
+		{Title: "Smaller", Shortcut: "cmd+-", OnPick: func() { t.SetFontSize(t.FontSize() - 1); done() }},
+		{Title: "Actual Size", Shortcut: "cmd+0", OnPick: func() { t.SetFontSize(DefaultFontSize); done() }},
 		{Sep: true},
 		{Title: "Look", Items: looks},
-		{Title: "Next Look", Key: "cmd+]", OnPick: step(1)},
-		{Title: "Previous Look", Key: "cmd+[", OnPick: step(-1)},
+		{Title: "Next Look", Shortcut: "cmd+]", OnPick: step(1)},
+		{Title: "Previous Look", Shortcut: "cmd+[", OnPick: step(-1)},
 	}}
 }
 

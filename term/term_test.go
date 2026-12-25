@@ -141,7 +141,7 @@ func open(t *testing.T, o Options) (*screen, *Term) {
 			return
 		}
 		serveAddr = l.Addr().String()
-		go caution.ServeListener(l, func(s *caution.Session) *caution.Node {
+		go caution.ServeListener(l, func(s *caution.Session) caution.Node {
 			w := NewWindow(s, WindowOptions{})
 			nextTerm <- w.Open(<-nextOpts)
 			return w.Node()
